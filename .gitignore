@@ -1,0 +1,26 @@
+# Gradle & Build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local environment & signing secrets
+local.properties
+*.jks
+*.keystore
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.hprof
+*.log

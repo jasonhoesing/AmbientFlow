@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AmbientFlow</string>
+    <string name="notification_channel_name">Ambient Playback Controls</string>
+    <string name="notification_channel_description">Start, stop, or dismiss ambient background audio playback.</string>
+</resources>
