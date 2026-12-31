@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:; img-src 'self' data:;" />
+  <title>AmbientFlow</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="top-bar" id="top-bar">
+      <div class="top-bar-inner">
+        <div class="brand-group">
+          <div class="brand-badge" id="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 12h2M8 7v10M12 4v16M16 7v10M20 12h0" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="app-title">AmbientFlow</h1>
+            <p class="app-subtitle" id="header-subtitle">Desktop Audio</p>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div class="output-picker-wrap" title="Select Audio Output Device">
+            <select id="output-device-select" class="output-select" aria-label="Audio Output Device">
+              <option value="">System Default Output</option>
+            </select>
+          </div>
+          <button type="button" class="icon-btn" id="btn-blackout" title="OLED Dark Screen (D)" aria-label="OLED Dark Screen">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-settings" title="Settings &amp; Sleep Timer" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Adaptive 1 / 2 / 3 column workspace with independent vertical scroll per column -->
+    <main class="workspace" id="workspace">
+      <section class="col col-controls" id="col-controls" aria-label="Playback Controls and Color Noise">
+        <div class="panel deck-panel" id="playback-deck">
+          <div class="deck-header">
+            <div class="deck-meta">
+              <div class="status-row">
+                <span class="status-dot" id="status-dot"></span>
+                <span class="status-label" id="status-label">READY</span>
+              </div>
+              <h2 class="deck-summary" id="active-summary">Tap a sound to begin</h2>
+            </div>
+            <div class="deck-right">
+              <div class="rms-bars" id="rms-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="deck-actions">
+            <button type="button" class="btn-primary-play" id="btn-toggle-play">
+              <span id="play-btn-icon">▶</span>
+              <span id="play-btn-label">Start</span>
+            </button>
+            <button type="button" class="btn-tonal" id="btn-clear-mix" title="Clear active sounds">
+              Reset Mix
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="volume-header">
+            <span class="muted-label">Background Volume</span>
+            <span class="accent-value" id="master-vol-label">72%</span>
+          </div>
+          <div class="volume-row">
+            <button type="button" class="mute-btn" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute">
+              🔊
+            </button>
+            <input type="range" id="master-vol-slider" class="range-slider" min="0" max="100" value="72" aria-label="Background Volume" />
+          </div>
+        </div>
+
+        <!-- Collapsible Color Noise Panel -->
+        <div class="panel color-panel" id="color-noise-panel">
+          <div class="panel-header-row" id="color-noise-header" role="button" tabindex="0" aria-expanded="false">
+            <div class="panel-icon" id="color-noise-icon">✦</div>
+            <div class="panel-title-group">
+              <div class="title-line">
+                <span class="panel-title">Color Noise</span>
+                <span class="live-badge" id="color-live-badge" hidden>LIVE</span>
+              </div>
+              <div class="color-sub-line">
+                <span class="color-dot" id="color-swatch-dot"></span>
+                <span class="panel-sub" id="color-noise-subtitle">Pink Noise • Full Spectrum • Tap to select</span>
+              </div>
+            </div>
+            <div class="panel-header-controls">
+              <button type="button" class="btn-solo" id="btn-color-solo" hidden>Solo</button>
+              <button type="button" class="chevron-btn" id="btn-color-chevron" aria-label="Toggle Color Noise pad">▾</button>
+            </div>
+          </div>
+
+          <div class="collapsible-body" id="color-noise-body" hidden>
+            <div class="pad-meta-row">
+              <div>
+                <div class="pad-desc" id="pad-desc-label">Pink Noise • Full Spectrum</div>
+                <div class="pad-slope" id="pad-slope-label">Slope -3.0 dB/oct • Focus 85%</div>
+              </div>
+              <span class="pad-hint">Click or drag</span>
+            </div>
+
+            <div class="pad-frame" id="pad-frame">
+              <canvas id="spectrum-canvas" width="520" height="200"></canvas>
+              <div class="pad-edges pad-edges-top">
+                <span>Brown</span><span>Pink</span><span>White</span><span>Blue</span><span>Violet</span>
+              </div>
+              <div class="pad-center-label">Green / Mid</div>
+              <div class="pad-edges pad-edges-bottom">
+                <span>Deep / Sub</span><span>Muffled</span>
+              </div>
+            </div>
+
+            <div class="preset-chips" id="color-preset-chips"></div>
+
+            <div class="slider-row-head">
+              <span class="muted-label">Layer Mix Level</span>
+              <span class="accent-value" id="color-mix-label">78%</span>
+            </div>
+            <input type="range" id="color-mix-slider" class="range-slider" min="5" max="100" value="78" aria-label="Color Noise Layer Volume" />
+          </div>
+        </div>
+      </section>
+
+      <section class="col col-nature" id="col-nature" aria-label="Nature Ambiance">
+        <div class="panel category-panel" id="nature-panel"></div>
+      </section>
+
+      <section class="col col-travel" id="col-travel" aria-label="Travel Ambience">
+        <div class="panel category-panel" id="travel-panel"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings &amp; Sleep Timer</h2>
+        <button type="button" class="icon-btn" id="btn-close-settings" aria-label="Close Settings">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-label">Sleep Timer</div>
+        <div class="chip-row" id="sleep-timer-chips">
+          <button type="button" class="chip-btn active" data-mins="0">Off</button>
+          <button type="button" class="chip-btn" data-mins="15">15m</button>
+          <button type="button" class="chip-btn" data-mins="30">30m</button>
+          <button type="button" class="chip-btn" data-mins="60">60m</button>
+          <button type="button" class="chip-btn" data-mins="90">90m</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="toggle-line">
+        <div>
+          <div class="toggle-title">Keep playing in system tray on close</div>
+          <div class="toggle-sub">Minimizes window to tray instead of quitting (Windows, macOS, GNOME, KDE, Waybar)</div>
+        </div>
+        <input type="checkbox" id="chk-minimize-tray" class="switch-input" />
+      </label>
+
+      <div class="divider"></div>
+
+      <div class="shortcuts-box">
+        <div class="modal-label">Keyboard Shortcuts</div>
+        <p><kbd>Space</kbd> Start / Stop &nbsp;&bull;&nbsp; <kbd>M</kbd> Mute &nbsp;&bull;&nbsp; <kbd>D</kbd> OLED Dark Screen &nbsp;&bull;&nbsp; <kbd>Esc</kbd> Close Overlay</p>
+      </div>
+
+      <div class="modal-footer-meta" id="app-version-meta">AmbientFlow Desktop v2.3.0</div>
+    </div>
+  </div>
+
+  <!-- Pure OLED #000000 Blackout Overlay -->
+  <div class="blackout-overlay" id="blackout-overlay" hidden>
+    <div class="blackout-inner">
+      <div class="blackout-title" id="blackout-summary">AmbientFlow</div>
+      <div class="blackout-hint">OLED Dark Screen • Click anywhere or press Esc to wake</div>
+    </div>
+  </div>
+
+  <script type="module" src="ui.js"></script>
+</body>
+</html>

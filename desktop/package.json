@@ -1,0 +1,106 @@
+{
+  "name": "ambientflow-desktop",
+  "productName": "AmbientFlow",
+  "version": "2.3.0",
+  "description": "Offline-first ambient soundscape & sleep mixer with CC0 audio loops, 2D Color Noise spectrum pad, and adaptive multi-column scaling for Windows, macOS, and Linux (Omarchy, GNOME, KDE).",
+  "author": {
+    "name": "Jason Hoesing",
+    "email": "112726606+jasonhoesing@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "homepage": "https://jasonhoesing.github.io/AmbientFlow/",
+  "main": "main.js",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs",
+    "prestart": "node scripts/sync-assets.mjs",
+    "start": "electron .",
+    "test": "node scripts/verify-desktop.mjs",
+    "pack:linux": "node scripts/sync-assets.mjs && electron-builder --linux --x64",
+    "pack:linux-arm64": "node scripts/sync-assets.mjs && electron-builder --linux --arm64",
+    "pack:win": "node scripts/sync-assets.mjs && electron-builder --win",
+    "pack:mac": "node scripts/sync-assets.mjs && electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.jasonhoesing.ambientflow.desktop",
+    "productName": "AmbientFlow",
+    "copyright": "Copyright (c) 2026 Jason Hoesing",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "build/icon.png",
+      "!dist/**"
+    ],
+    "linux": {
+      "executableName": "ambientflow",
+      "maintainer": "Jason Hoesing <112726606+jasonhoesing@users.noreply.github.com>",
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.${ext}",
+      "icon": "build/icon.png",
+      "category": "AudioVideo;Audio;Utility;",
+      "synopsis": "Ambient soundscape & sleep mixer",
+      "desktop": {
+        "entry": {
+          "Name": "AmbientFlow",
+          "Comment": "Ambient soundscapes, 2D color noise & sleep mixer",
+          "StartupWMClass": "ambientflow",
+          "Categories": "AudioVideo;Audio;Utility;",
+          "Keywords": "ambient;noise;rain;sleep;focus;white noise;brown noise;"
+        }
+      },
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] },
+        { "target": "rpm", "arch": ["x64"] },
+        { "target": "pacman", "arch": ["x64"] },
+        { "target": "tar.gz", "arch": ["x64"] }
+      ]
+    },
+    "appImage": {
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.AppImage"
+    },
+    "deb": {
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.deb",
+      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"]
+    },
+    "rpm": {
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.rpm"
+    },
+    "pacman": {
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.pacman"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64", "arm64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "AmbientFlow-${version}-win-${arch}-setup.exe"
+    },
+    "portable": {
+      "artifactName": "AmbientFlow-${version}-win-${arch}-portable.exe"
+    },
+    "mac": {
+      "category": "public.app-category.lifestyle",
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ]
+    },
+    "dmg": {
+      "artifactName": "AmbientFlow-${version}-mac-${arch}.dmg"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+name: Build & Release Desktop (Windows, macOS, Linux)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to publish assets under (e.g. v2.3.0)'
+        required: true
+        default: 'v2.3.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x64:
+    name: Linux x64 (AppImage, deb, rpm, pacman, tar.gz)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install Linux packaging tools (rpm, libarchive for pacman)
+        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+      - name: Install dependencies & verify
+        working-directory: desktop
+        run: |
+          npm install
+          npm run sync-assets
+          npm test
+      - name: Build universal & distro-specific Linux packages
+        working-directory: desktop
+        run: npm run pack:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux-x64
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.rpm
+            desktop/dist/*.pacman
+            desktop/dist/*.tar.gz
+
+  build-windows:
+    name: Windows (NSIS Setup x64/arm64 + Portable)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies & verify
+        working-directory: desktop
+        run: |
+          npm install
+          npm run sync-assets
+          npm test
+      - name: Build Windows installers
+        working-directory: desktop
+        run: npm run pack:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: |
+            desktop/dist/*.exe
+
+  build-macos:
+    name: macOS (Apple Silicon arm64 + Intel x64 DMG/ZIP)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies & verify
+        working-directory: desktop
+        run: |
+          npm install
+          npm run sync-assets
+          npm test
+      - name: Build macOS DMG & ZIP
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npm run pack:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-linux-x64, build-windows, build-macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          ls -lh release-artifacts/
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --clobber
+          else
+            gh release create "$TAG" release-artifacts/* \
+              --title "AmbientFlow $TAG (Desktop + Android)" \
+              --notes "Native installers for **Windows** (x64 & arm64), **macOS** (Apple Silicon & Intel), and **Linux** (universal AppImage, .deb for Ubuntu/Debian/GNOME/KDE, .rpm for Fedora/openSUSE, .pacman for Arch/Omarchy, and portable .tar.gz). All desktop builds enable native Wayland/HiDPI scaling and adaptive 1/2/3-column independent scrolling."
+          fi

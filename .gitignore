@@ -28,3 +28,11 @@ keystore-credentials.txt
 Thumbs.db
 *.hprof
 *.log
+
+# Desktop build outputs & synced shared assets (regenerated via desktop/scripts/sync-assets.mjs)
+desktop/node_modules/
+desktop/dist/
+desktop/renderer/audio/
+desktop/renderer/fonts/
+desktop/build/
+

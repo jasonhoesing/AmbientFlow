@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -146,6 +148,8 @@ private val IdleTileSurface = Color(0xFF0C0F18)
 private data class ResponsiveUiMetrics(
     val isCompact: Boolean,
     val isWide: Boolean,
+    val isTwoColumn: Boolean,
+    val contentMaxWidth: Dp,
     val horizontalPadding: Dp,
     val cardPadding: Dp,
     val sectionGap: Dp,
@@ -158,20 +162,31 @@ private data class ResponsiveUiMetrics(
         fun fromWidth(maxWidth: Dp): ResponsiveUiMetrics {
             val compact = maxWidth < 365.dp
             val wide = maxWidth >= 600.dp
+            val twoColumn = maxWidth >= 640.dp
+            val extraWide = maxWidth >= 980.dp
             return ResponsiveUiMetrics(
                 isCompact = compact,
                 isWide = wide,
+                isTwoColumn = twoColumn,
+                contentMaxWidth = if (twoColumn) 1260.dp else 640.dp,
                 horizontalPadding = when {
                     compact -> 14.dp
+                    twoColumn -> 22.dp
                     wide -> 24.dp
                     else -> 18.dp
                 },
                 cardPadding = if (compact) 13.dp else 16.dp,
                 sectionGap = if (compact) 12.dp else 14.dp,
-                categoryColumns = if (wide) 3 else 2,
+                categoryColumns = when {
+                    twoColumn && extraWide -> 3
+                    twoColumn -> 2
+                    wide -> 3
+                    else -> 2
+                },
                 padHeight = when {
                     compact -> 164.dp
-                    wide -> 216.dp
+                    twoColumn -> 196.dp
+                    wide -> 210.dp
                     else -> 186.dp
                 },
                 actionButtonHeight = if (compact) 44.dp else 48.dp,
@@ -221,12 +236,28 @@ fun AmbientScreen(
         rainmakerConfig = playbackState.rainmakerConfig
     )
 
+    val handleMasterVolumeChange: (Float) -> Unit = { vol ->
+        if (vol > 0.01f) previousNonZeroVolume = vol
+        onMasterVolumeChange(vol)
+    }
+    val handleToggleMute: () -> Unit = {
+        if (playbackState.masterVolume > 0.01f) {
+            previousNonZeroVolume = playbackState.masterVolume
+            onMasterVolumeChange(0f)
+        } else {
+            onMasterVolumeChange(previousNonZeroVolume.coerceAtLeast(0.25f))
+        }
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(DeepNightBg)
     ) {
         val metrics = remember(maxWidth) { ResponsiveUiMetrics.fromWidth(maxWidth) }
+        val singleColumnListState = rememberLazyListState()
+        val leftColumnListState = rememberLazyListState()
+        val rightColumnListState = rememberLazyListState()
 
         Scaffold(
             containerColor = DeepNightBg,
@@ -246,7 +277,7 @@ fun AmbientScreen(
                         onBlackoutClick = { blackoutMode = true },
                         onSettingsClick = { showSettingsSheet = true },
                         modifier = Modifier
-                            .widthIn(max = 640.dp)
+                            .widthIn(max = metrics.contentMaxWidth)
                             .fillMaxWidth()
                     )
                 }
@@ -259,118 +290,239 @@ fun AmbientScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.TopCenter
             ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = 640.dp)
-                        .fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        horizontal = metrics.horizontalPadding,
-                        vertical = 10.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(metrics.sectionGap)
-                ) {
-                    if (!isIgnoringBatteryOptimizations && !batteryBannerDismissed) {
-                        item(key = "battery_banner") {
-                            BatteryReliabilityBanner(
-                                metrics = metrics,
-                                onEnable = onRequestBatteryOptimizationExemption,
-                                onDismiss = { batteryBannerDismissed = true }
-                            )
+                if (metrics.isTwoColumn) {
+                    // Wide foldable / tablet two-column split with independent scrolling per column
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = metrics.contentMaxWidth)
+                            .fillMaxSize()
+                            .padding(horizontal = metrics.horizontalPadding),
+                        horizontalArrangement = Arrangement.spacedBy(metrics.sectionGap + 4.dp)
+                    ) {
+                        // Left column: Playback deck, volume, voice & collapsible Color Noise pad
+                        LazyColumn(
+                            state = leftColumnListState,
+                            modifier = Modifier
+                                .weight(0.46f)
+                                .fillMaxHeight(),
+                            contentPadding = PaddingValues(vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(metrics.sectionGap)
+                        ) {
+                            if (!isIgnoringBatteryOptimizations && !batteryBannerDismissed) {
+                                item(key = "battery_banner") {
+                                    BatteryReliabilityBanner(
+                                        metrics = metrics,
+                                        onEnable = onRequestBatteryOptimizationExemption,
+                                        onDismiss = { batteryBannerDismissed = true }
+                                    )
+                                }
+                            }
+
+                            item(key = "playback_deck") {
+                                PlaybackControlDeck(
+                                    playbackState = playbackState,
+                                    voiceState = voiceState,
+                                    accent = heroAccent,
+                                    metrics = metrics,
+                                    onTogglePlayback = onTogglePlayback,
+                                    onVoiceButtonClick = onVoiceButtonClick,
+                                    onQuickVoiceCommand = onQuickVoiceCommand,
+                                    onVolumeChange = handleMasterVolumeChange,
+                                    onToggleMute = handleToggleMute,
+                                    onMixWithOtherAppsChange = onMixWithOtherAppsChange
+                                )
+                            }
+
+                            item(key = "color_noise_panel") {
+                                val sound = AmbientSound.CUSTOM_NOISE
+                                val activeVol = playbackState.activeMix[sound]
+                                ColorNoisePanel(
+                                    isSelected = activeVol != null,
+                                    isPlaying = playbackState.isPlaying && activeVol != null,
+                                    mixVolume = activeVol ?: sound.defaultMixVolume,
+                                    customNoiseX = playbackState.customNoiseX,
+                                    customNoiseY = playbackState.customNoiseY,
+                                    metrics = metrics,
+                                    onToggle = { onToggleSound(sound) },
+                                    onSolo = { onPlaySolo(sound) },
+                                    onVolumeChange = { onSoundVolumeChange(sound, it) },
+                                    onCustomNoiseVectorChange = onCustomNoiseVectorChange
+                                )
+                            }
+
+                            item(key = "left_bottom_spacer") {
+                                Spacer(
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .height(20.dp)
+                                )
+                            }
+                        }
+
+                        // Right column: Nature Ambiance & Travel Ambience panels with independent scroll
+                        LazyColumn(
+                            state = rightColumnListState,
+                            modifier = Modifier
+                                .weight(0.54f)
+                                .fillMaxHeight(),
+                            contentPadding = PaddingValues(vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(metrics.sectionGap)
+                        ) {
+                            item(key = "nature_ambiance_panel") {
+                                SoundCategoryPanel(
+                                    title = "Nature Ambiance",
+                                    idleSubtitle = "Brook, Blizzard, Campfire, Crickets, Ocean & Rainmaker",
+                                    categoryIcon = Icons.Rounded.Forest,
+                                    defaultAccent = Color(0xFF34D399),
+                                    sounds = AmbientSound.natureSounds,
+                                    playbackState = playbackState,
+                                    metrics = metrics,
+                                    onToggleSound = onToggleSound,
+                                    onPlaySolo = onPlaySolo,
+                                    onSoundVolumeChange = onSoundVolumeChange,
+                                    onCricketSpeedChange = onCricketSpeedChange,
+                                    onCricketMixChange = onCricketMixChange,
+                                    onAirplaneChimesChange = onAirplaneChimesChange,
+                                    onBrookConfigChange = onBrookConfigChange,
+                                    onRainmakerConfigChange = onRainmakerConfigChange
+                                )
+                            }
+
+                            item(key = "travel_ambience_panel") {
+                                SoundCategoryPanel(
+                                    title = "Travel Ambience",
+                                    idleSubtitle = "Airplane Cabin, Boat Ride, Car Ride & Train Ride",
+                                    categoryIcon = Icons.Rounded.Commute,
+                                    defaultAccent = Color(0xFF60A5FA),
+                                    sounds = AmbientSound.travelSounds,
+                                    playbackState = playbackState,
+                                    metrics = metrics,
+                                    onToggleSound = onToggleSound,
+                                    onPlaySolo = onPlaySolo,
+                                    onSoundVolumeChange = onSoundVolumeChange,
+                                    onCricketSpeedChange = onCricketSpeedChange,
+                                    onCricketMixChange = onCricketMixChange,
+                                    onAirplaneChimesChange = onAirplaneChimesChange,
+                                    onBrookConfigChange = onBrookConfigChange,
+                                    onRainmakerConfigChange = onRainmakerConfigChange
+                                )
+                            }
+
+                            item(key = "right_bottom_spacer") {
+                                Spacer(
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .height(20.dp)
+                                )
+                            }
                         }
                     }
+                } else {
+                    // Phone / narrow portrait single-column layout
+                    LazyColumn(
+                        state = singleColumnListState,
+                        modifier = Modifier
+                            .widthIn(max = metrics.contentMaxWidth)
+                            .fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            horizontal = metrics.horizontalPadding,
+                            vertical = 10.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(metrics.sectionGap)
+                    ) {
+                        if (!isIgnoringBatteryOptimizations && !batteryBannerDismissed) {
+                            item(key = "battery_banner") {
+                                BatteryReliabilityBanner(
+                                    metrics = metrics,
+                                    onEnable = onRequestBatteryOptimizationExemption,
+                                    onDismiss = { batteryBannerDismissed = true }
+                                )
+                            }
+                        }
 
-                    // Unified Playback, Voice & Background Volume Control Deck
-                    item(key = "playback_deck") {
-                        PlaybackControlDeck(
-                            playbackState = playbackState,
-                            voiceState = voiceState,
-                            accent = heroAccent,
-                            metrics = metrics,
-                            onTogglePlayback = onTogglePlayback,
-                            onVoiceButtonClick = onVoiceButtonClick,
-                            onQuickVoiceCommand = onQuickVoiceCommand,
-                            onVolumeChange = { vol ->
-                                if (vol > 0.01f) previousNonZeroVolume = vol
-                                onMasterVolumeChange(vol)
-                            },
-                            onToggleMute = {
-                                if (playbackState.masterVolume > 0.01f) {
-                                    previousNonZeroVolume = playbackState.masterVolume
-                                    onMasterVolumeChange(0f)
-                                } else {
-                                    onMasterVolumeChange(previousNonZeroVolume.coerceAtLeast(0.25f))
-                                }
-                            },
-                            onMixWithOtherAppsChange = onMixWithOtherAppsChange
-                        )
-                    }
+                        // Unified Playback, Voice & Background Volume Control Deck
+                        item(key = "playback_deck") {
+                            PlaybackControlDeck(
+                                playbackState = playbackState,
+                                voiceState = voiceState,
+                                accent = heroAccent,
+                                metrics = metrics,
+                                onTogglePlayback = onTogglePlayback,
+                                onVoiceButtonClick = onVoiceButtonClick,
+                                onQuickVoiceCommand = onQuickVoiceCommand,
+                                onVolumeChange = handleMasterVolumeChange,
+                                onToggleMute = handleToggleMute,
+                                onMixWithOtherAppsChange = onMixWithOtherAppsChange
+                            )
+                        }
 
-                    // 1. Color Noise (collapses cleanly when unselected for effortless scrolling)
-                    item(key = "color_noise_panel") {
-                        val sound = AmbientSound.CUSTOM_NOISE
-                        val activeVol = playbackState.activeMix[sound]
-                        ColorNoisePanel(
-                            isSelected = activeVol != null,
-                            isPlaying = playbackState.isPlaying && activeVol != null,
-                            mixVolume = activeVol ?: sound.defaultMixVolume,
-                            customNoiseX = playbackState.customNoiseX,
-                            customNoiseY = playbackState.customNoiseY,
-                            metrics = metrics,
-                            onToggle = { onToggleSound(sound) },
-                            onSolo = { onPlaySolo(sound) },
-                            onVolumeChange = { onSoundVolumeChange(sound, it) },
-                            onCustomNoiseVectorChange = onCustomNoiseVectorChange
-                        )
-                    }
+                        // 1. Color Noise (collapses cleanly when unselected for effortless scrolling)
+                        item(key = "color_noise_panel") {
+                            val sound = AmbientSound.CUSTOM_NOISE
+                            val activeVol = playbackState.activeMix[sound]
+                            ColorNoisePanel(
+                                isSelected = activeVol != null,
+                                isPlaying = playbackState.isPlaying && activeVol != null,
+                                mixVolume = activeVol ?: sound.defaultMixVolume,
+                                customNoiseX = playbackState.customNoiseX,
+                                customNoiseY = playbackState.customNoiseY,
+                                metrics = metrics,
+                                onToggle = { onToggleSound(sound) },
+                                onSolo = { onPlaySolo(sound) },
+                                onVolumeChange = { onSoundVolumeChange(sound, it) },
+                                onCustomNoiseVectorChange = onCustomNoiseVectorChange
+                            )
+                        }
 
-                    // 2. Unified Nature Ambiance panel
-                    item(key = "nature_ambiance_panel") {
-                        SoundCategoryPanel(
-                            title = "Nature Ambiance",
-                            idleSubtitle = "Brook, Blizzard, Campfire, Crickets, Ocean & Rainmaker",
-                            categoryIcon = Icons.Rounded.Forest,
-                            defaultAccent = Color(0xFF34D399),
-                            sounds = AmbientSound.natureSounds,
-                            playbackState = playbackState,
-                            metrics = metrics,
-                            onToggleSound = onToggleSound,
-                            onPlaySolo = onPlaySolo,
-                            onSoundVolumeChange = onSoundVolumeChange,
-                            onCricketSpeedChange = onCricketSpeedChange,
-                            onCricketMixChange = onCricketMixChange,
-                            onAirplaneChimesChange = onAirplaneChimesChange,
-                            onBrookConfigChange = onBrookConfigChange,
-                            onRainmakerConfigChange = onRainmakerConfigChange
-                        )
-                    }
+                        // 2. Unified Nature Ambiance panel
+                        item(key = "nature_ambiance_panel") {
+                            SoundCategoryPanel(
+                                title = "Nature Ambiance",
+                                idleSubtitle = "Brook, Blizzard, Campfire, Crickets, Ocean & Rainmaker",
+                                categoryIcon = Icons.Rounded.Forest,
+                                defaultAccent = Color(0xFF34D399),
+                                sounds = AmbientSound.natureSounds,
+                                playbackState = playbackState,
+                                metrics = metrics,
+                                onToggleSound = onToggleSound,
+                                onPlaySolo = onPlaySolo,
+                                onSoundVolumeChange = onSoundVolumeChange,
+                                onCricketSpeedChange = onCricketSpeedChange,
+                                onCricketMixChange = onCricketMixChange,
+                                onAirplaneChimesChange = onAirplaneChimesChange,
+                                onBrookConfigChange = onBrookConfigChange,
+                                onRainmakerConfigChange = onRainmakerConfigChange
+                            )
+                        }
 
-                    // 3. Unified Travel Ambience panel
-                    item(key = "travel_ambience_panel") {
-                        SoundCategoryPanel(
-                            title = "Travel Ambience",
-                            idleSubtitle = "Airplane Cabin, Boat Ride, Car Ride & Train Ride",
-                            categoryIcon = Icons.Rounded.Commute,
-                            defaultAccent = Color(0xFF60A5FA),
-                            sounds = AmbientSound.travelSounds,
-                            playbackState = playbackState,
-                            metrics = metrics,
-                            onToggleSound = onToggleSound,
-                            onPlaySolo = onPlaySolo,
-                            onSoundVolumeChange = onSoundVolumeChange,
-                            onCricketSpeedChange = onCricketSpeedChange,
-                            onCricketMixChange = onCricketMixChange,
-                            onAirplaneChimesChange = onAirplaneChimesChange,
-                            onBrookConfigChange = onBrookConfigChange,
-                            onRainmakerConfigChange = onRainmakerConfigChange
-                        )
-                    }
+                        // 3. Unified Travel Ambience panel
+                        item(key = "travel_ambience_panel") {
+                            SoundCategoryPanel(
+                                title = "Travel Ambience",
+                                idleSubtitle = "Airplane Cabin, Boat Ride, Car Ride & Train Ride",
+                                categoryIcon = Icons.Rounded.Commute,
+                                defaultAccent = Color(0xFF60A5FA),
+                                sounds = AmbientSound.travelSounds,
+                                playbackState = playbackState,
+                                metrics = metrics,
+                                onToggleSound = onToggleSound,
+                                onPlaySolo = onPlaySolo,
+                                onSoundVolumeChange = onSoundVolumeChange,
+                                onCricketSpeedChange = onCricketSpeedChange,
+                                onCricketMixChange = onCricketMixChange,
+                                onAirplaneChimesChange = onAirplaneChimesChange,
+                                onBrookConfigChange = onBrookConfigChange,
+                                onRainmakerConfigChange = onRainmakerConfigChange
+                            )
+                        }
 
-                    item(key = "bottom_spacer") {
-                        Spacer(
-                            modifier = Modifier
-                                .navigationBarsPadding()
-                                .height(20.dp)
-                        )
+                        item(key = "bottom_spacer") {
+                            Spacer(
+                                modifier = Modifier
+                                    .navigationBarsPadding()
+                                    .height(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -2312,7 +2464,7 @@ private fun SettingsAndReliabilitySheet(
         }
 
         Text(
-            text = "AmbientFlow v2.2.0 • Phone-only controls • Android 14+",
+            text = "AmbientFlow v2.3.0 • Phone-only controls • Android 14+",
             style = MaterialTheme.typography.labelSmall,
             color = TextDimmed,
             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -2351,7 +2503,7 @@ private fun TroubleshootingLogDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(
                             onClick = {
-                                val header = "AmbientFlow v2.2.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
+                                val header = "AmbientFlow v2.3.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
                                 val body = playbackLog.reversed().joinToString("\n")
                                 clipboard.setText(AnnotatedString("$header\n$body"))
                                 copiedJustNow = true

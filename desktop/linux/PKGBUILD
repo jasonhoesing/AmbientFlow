@@ -1,0 +1,44 @@
+# Maintainer: Jason Hoesing <https://github.com/jasonhoesing/AmbientFlow>
+# Arch Linux / Omarchy (Hyprland) PKGBUILD for AmbientFlow Desktop
+pkgname=ambientflow-bin
+pkgver=2.3.0
+pkgrel=1
+pkgdesc="Offline-first ambient soundscape & sleep mixer with CC0 audio loops and 2D Color Noise synthesizer"
+arch=('x86_64')
+url="https://github.com/jasonhoesing/AmbientFlow"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'xdg-utils')
+optdepends=('pipewire-pulse: recommended Wayland/Omarchy audio backend'
+            'libappindicator-gtk3: system tray indicator support')
+source=("https://github.com/jasonhoesing/AmbientFlow/releases/download/v${pkgver}/AmbientFlow-${pkgver}-linux-x64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -dm755 "${pkgdir}/opt/ambientflow"
+  cp -a "${srcdir}/AmbientFlow-${pkgver}-linux-x64/"* "${pkgdir}/opt/ambientflow/"
+
+  install -dm755 "${pkgdir}/usr/bin"
+  cat > "${pkgdir}/usr/bin/ambientflow" <<'EOF'
+#!/usr/bin/env bash
+exec /opt/ambientflow/ambientflow --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,UseOzonePlatform "$@"
+EOF
+  chmod 755 "${pkgdir}/usr/bin/ambientflow"
+
+  install -dm755 "${pkgdir}/usr/share/applications"
+  cat > "${pkgdir}/usr/share/applications/ambientflow.desktop" <<'EOF'
+[Desktop Entry]
+Name=AmbientFlow
+Comment=Ambient soundscapes, 2D color noise & sleep mixer
+Exec=/usr/bin/ambientflow %U
+Icon=ambientflow
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Utility;
+StartupWMClass=ambientflow
+Keywords=ambient;noise;rain;sleep;focus;white noise;brown noise;
+EOF
+
+  if [ -f "${pkgdir}/opt/ambientflow/resources/app.asar.unpacked/build/icon.png" ]; then
+    install -Dm644 "${pkgdir}/opt/ambientflow/resources/app.asar.unpacked/build/icon.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/ambientflow.png"
+  fi
+}

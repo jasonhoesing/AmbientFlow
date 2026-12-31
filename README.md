@@ -43,26 +43,42 @@ Mix and layer any combination of sounds with independent per-layer mix sliders a
 
 ## Android 14–16 & Multi-Device Compatibility
 
-- Pure Kotlin + Jetpack Compose with zero native `.so` dependencies (runs across `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`, and automatically satisfies Google Play's 16 KB page-size requirement).
-- Responsive layout scales cleanly across compact phones, large phones, foldables, and tablets (2-column grids on phones, 3-column centered layouts on wide screens, edge-to-edge status/navigation bar insets).
+- Pure Kotlin + Jetpack Compose with zero custom native `.so` dependencies (`16 KB` page-size aligned across `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`).
+- **Adaptive Multi-Column Scaling**:
+  - **Phones (`< 640 dp`)**: Sleek centered single-column layout.
+  - **Tablets & Wide Foldables (`>= 640 dp`)**: Automatically splits into **two independently scrollable columns** — Playback Deck & collapsible Color Noise on the left, Nature Ambiance & Travel Ambience on the right — with 2- or 3-column sound tile grids and edge-to-edge system bar insets.
 - Optional hardware features (`microphone`, `bluetooth`, `bluetooth_le` marked `required="false"`), predictive back gesture support (`enableOnBackInvokedCallback="true"`), Material You monochrome adaptive icon, and seamless configuration handling across rotation, fold/unfold, and split-screen.
+
+---
+
+## Desktop Edition (Windows, macOS & Linux)
+
+AmbientFlow Desktop lives in [`desktop/`](desktop/) and runs natively on **Windows**, **macOS**, and **Linux** (**Omarchy / Hyprland**, **GNOME**, **KDE Plasma**, Ubuntu, Debian, Fedora, Arch, Mint, NixOS) with:
+- **Adaptive 1 / 2 / 3-column independent scrolling** (`< 700 px` narrow Hyprland/tiling splits → 1 col; `700–1219 px` → 2 independent cols; `>= 1220 px` → 3 independent cols).
+- **Native Wayland + HiDPI fractional scaling** (`--ozone-platform-hint=auto`) with automatic X11 fallback, audio output device selector, system tray playback controls, Sleep Timer, OLED Dark Screen, and keyboard shortcuts (`Space`, `M`, `D`, `Esc`).
+- Prebuilt installers on [GitHub Releases](https://github.com/jasonhoesing/AmbientFlow/releases):
+  - **Universal Linux:** `.AppImage` & portable `.tar.gz`
+  - **Arch / Omarchy:** `.pacman` & [`desktop/linux/PKGBUILD`](desktop/linux/PKGBUILD)
+  - **Ubuntu / Debian / GNOME / KDE:** `.deb`
+  - **Fedora / openSUSE / GNOME / KDE:** `.rpm`
+  - **Windows (x64 & arm64):** NSIS installer `.exe` & portable `.exe`
+  - **macOS (Apple Silicon & Intel):** `.dmg` & `.zip`
 
 ---
 
 ## Build & Test
 
-Requires **JDK 17+** and the **Android SDK (API 36)**.
+Requires **JDK 17+** and the **Android SDK (API 36)** for Android, or **Node.js 20+** for Desktop.
 
 ```bash
-# Run unit tests and build debug APK
+# Android: run unit tests and build debug APK
 ./gradlew testDebugUnitTest assembleDebug
 
-# Build signed Play Store Android App Bundle (.aab) and release APK
-# (requires a git-ignored keystore.properties or AMBIENTFLOW_* signing env vars)
+# Android: build signed Play Store bundle (.aab) and release APK
 ./gradlew testDebugUnitTest bundleRelease assembleRelease
 
-# Install to a connected Android device via ADB
-adb install -r app/build/outputs/apk/release/app-release.apk
+# Desktop: sync shared CC0 audio & fonts, run tests, and launch
+cd desktop && npm install && npm test && npm start
 ```
 
 ---
