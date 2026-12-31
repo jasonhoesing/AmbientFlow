@@ -9,8 +9,12 @@ captures/
 
 # Local environment & signing secrets
 local.properties
+keystore.properties
+keystore-credentials.txt
 *.jks
 *.keystore
+*.p12
+*.pepk
 
 # IDE files
 .idea/

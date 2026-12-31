@@ -1,6 +1,9 @@
 # AmbientFlow
 
-A native Kotlin + Jetpack Compose ambient soundscape & sleep mixer for Android (`minSdk 29`, `targetSdk 35`, hardened for **Android 14+**, foldables, tablets, and phones of all screen sizes).
+A native Kotlin + Jetpack Compose ambient soundscape & sleep mixer for Android (`minSdk 29`, `targetSdk 36` / Android 16, package ID `io.github.jasonhoesing.ambientflow`), hardened for phones, foldables, and tablets of all screen sizes.
+
+- **Privacy Policy:** [jasonhoesing.github.io/AmbientFlow/privacy-policy.html](https://jasonhoesing.github.io/AmbientFlow/privacy-policy.html)
+- **Google Play Submission Checklist:** [PLAY_STORE_LISTING.md](PLAY_STORE_LISTING.md)
 
 Designed for uninterrupted overnight playback with phone-only controls, zero wearable/watch media hijacking, real CC0 field recordings seamlessly crossfaded at 48 kHz stereo, and a collapsible 2D Color Noise spectrum synthesizer.
 
@@ -38,24 +41,28 @@ Mix and layer any combination of sounds with independent per-layer mix sliders a
 
 ---
 
-## Android 14+ & Multi-Device Compatibility
+## Android 14–16 & Multi-Device Compatibility
 
-- Pure Kotlin + Jetpack Compose with zero native `.so` dependencies (runs across `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`).
+- Pure Kotlin + Jetpack Compose with zero native `.so` dependencies (runs across `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`, and automatically satisfies Google Play's 16 KB page-size requirement).
 - Responsive layout scales cleanly across compact phones, large phones, foldables, and tablets (2-column grids on phones, 3-column centered layouts on wide screens, edge-to-edge status/navigation bar insets).
-- Optional hardware features (`microphone`, `bluetooth`, `bluetooth_le` marked `required="false"`), predictive back gesture support (`enableOnBackInvokedCallback="true"`), and seamless configuration handling across rotation, fold/unfold, and split-screen.
+- Optional hardware features (`microphone`, `bluetooth`, `bluetooth_le` marked `required="false"`), predictive back gesture support (`enableOnBackInvokedCallback="true"`), Material You monochrome adaptive icon, and seamless configuration handling across rotation, fold/unfold, and split-screen.
 
 ---
 
 ## Build & Test
 
-Requires **JDK 17+** and the **Android SDK (API 35)**.
+Requires **JDK 17+** and the **Android SDK (API 36)**.
 
 ```bash
 # Run unit tests and build debug APK
 ./gradlew testDebugUnitTest assembleDebug
 
+# Build signed Play Store Android App Bundle (.aab) and release APK
+# (requires a git-ignored keystore.properties or AMBIENTFLOW_* signing env vars)
+./gradlew testDebugUnitTest bundleRelease assembleRelease
+
 # Install to a connected Android device via ADB
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 ---

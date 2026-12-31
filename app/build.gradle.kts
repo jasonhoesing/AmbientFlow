@@ -1,19 +1,33 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        FileInputStream(keystorePropertiesFile).use { load(it) }
+    }
+}
+
+fun signingProp(propKey: String, envKey: String): String? =
+    keystoreProperties.getProperty(propKey)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.ambientflow.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.ambientflow.app"
+        applicationId = "io.github.jasonhoesing.ambientflow"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 15
-        versionName = "2.1.0"
+        targetSdk = 36
+        versionCode = 16
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -21,9 +35,26 @@ android {
         }
     }
 
+    signingConfigs {
+        val storePath = signingProp("storeFile", "AMBIENTFLOW_STORE_FILE")
+        val storePass = signingProp("storePassword", "AMBIENTFLOW_STORE_PASSWORD")
+        val keyAliasVal = signingProp("keyAlias", "AMBIENTFLOW_KEY_ALIAS")
+        val keyPass = signingProp("keyPassword", "AMBIENTFLOW_KEY_PASSWORD")
+        if (storePath != null && storePass != null && keyAliasVal != null && keyPass != null) {
+            create("release") {
+                storeFile = file(storePath)
+                storePassword = storePass
+                keyAlias = keyAliasVal
+                keyPassword = keyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

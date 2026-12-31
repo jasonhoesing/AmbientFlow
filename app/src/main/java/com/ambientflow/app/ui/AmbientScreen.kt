@@ -636,7 +636,7 @@ private fun BatteryReliabilityBanner(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Allow unrestricted battery so audio plays reliably all night.",
+                    text = "Open App Info → Battery → Unrestricted so audio plays reliably all night.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -647,7 +647,7 @@ private fun BatteryReliabilityBanner(
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Allow", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                Text("Settings", fontSize = 12.sp, maxLines = 1, softWrap = false)
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(26.dp)) {
                 Icon(
@@ -2312,7 +2312,7 @@ private fun SettingsAndReliabilitySheet(
         }
 
         Text(
-            text = "AmbientFlow v2.1.0 • Phone-only controls • Android 14+",
+            text = "AmbientFlow v2.2.0 • Phone-only controls • Android 14+",
             style = MaterialTheme.typography.labelSmall,
             color = TextDimmed,
             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -2351,7 +2351,7 @@ private fun TroubleshootingLogDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(
                             onClick = {
-                                val header = "AmbientFlow v2.1.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
+                                val header = "AmbientFlow v2.2.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
                                 val body = playbackLog.reversed().joinToString("\n")
                                 clipboard.setText(AnnotatedString("$header\n$body"))
                                 copiedJustNow = true

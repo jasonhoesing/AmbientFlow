@@ -1,7 +1,6 @@
 package com.ambientflow.app
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.SearchManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -230,11 +229,7 @@ class MainActivity : ComponentActivity() {
                         openBluetoothSettings()
                     },
                     onRequestBatteryOptimizationExemption = {
-                        if (!isIgnoringBatteryOpt.value) {
-                            requestIgnoreBatteryOptimizations()
-                        } else {
-                            openAppBatteryDetails()
-                        }
+                        openAppBatteryDetails()
                     }
                 )
             }
@@ -327,18 +322,6 @@ class MainActivity : ComponentActivity() {
     private fun refreshBatteryOptimizationStatus() {
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         isIgnoringBatteryOpt.value = pm.isIgnoringBatteryOptimizations(packageName)
-    }
-
-    @SuppressLint("BatteryLife")
-    private fun requestIgnoreBatteryOptimizations() {
-        try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
-        } catch (_: Throwable) {
-            openAppBatteryDetails()
-        }
     }
 
     private fun openAppBatteryDetails() {
