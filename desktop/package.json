@@ -1,7 +1,7 @@
 {
   "name": "ambientflow-desktop",
   "productName": "AmbientFlow",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Offline-first ambient soundscape & sleep mixer with CC0 audio loops, 2D Color Noise spectrum pad, and adaptive multi-column scaling for Windows, macOS, and Linux (Omarchy, GNOME, KDE).",
   "author": {
     "name": "Jason Hoesing",

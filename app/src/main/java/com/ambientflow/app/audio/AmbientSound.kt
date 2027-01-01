@@ -132,7 +132,7 @@ enum class AmbientSound(
     CAMPFIRE(
         id = "campfire",
         displayName = "Crackling Campfire",
-        subtitle = "Warm glowing embers & cozy wood fire crackles",
+        subtitle = "Soft cozy hearth glow & gentle wood crackle",
         category = SoundCategory.NATURE,
         defaultMixVolume = 0.86f,
         accentHex = 0xFFF97316,
@@ -195,7 +195,7 @@ enum class AmbientSound(
     BOAT(
         id = "boat",
         displayName = "Boat Ride",
-        subtitle = "Hull gliding smoothly through calm water & bow waves",
+        subtitle = "Cozy boat cabin engine hum & muffled passing water",
         category = SoundCategory.TRAVEL,
         defaultMixVolume = 0.85f,
         accentHex = 0xFF0EA5E9,
