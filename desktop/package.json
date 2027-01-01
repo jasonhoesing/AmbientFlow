@@ -71,10 +71,12 @@
       "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"]
     },
     "rpm": {
-      "artifactName": "AmbientFlow-${version}-linux-${arch}.rpm"
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.rpm",
+      "depends": ["gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"]
     },
     "pacman": {
-      "artifactName": "AmbientFlow-${version}-linux-${arch}.pacman"
+      "artifactName": "AmbientFlow-${version}-linux-${arch}.pacman",
+      "depends": ["gtk3", "nss", "alsa-lib", "libxss", "libxtst", "xdg-utils", "at-spi2-core"]
     },
     "win": {
       "icon": "build/icon.png",
