@@ -990,6 +990,251 @@ kbd {
   color: #181e2b;
 }
 
+/* Custom Scene Bar & Modals */
+.scene-bar {
+  background: var(--card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.scene-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scene-bar-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.scene-bar-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.11em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.scene-active-pill {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+
+.scene-count {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.scene-bar-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.btn-scene {
+  height: 36px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.btn-scene-save {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.44);
+  color: var(--text-primary);
+}
+
+.btn-scene-save:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.22);
+}
+
+.btn-scene-load {
+  background: var(--card-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.btn-scene-load:hover:not(:disabled) {
+  background: #171c29;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.btn-scene:disabled {
+  background: #0a0c12;
+  border-color: rgba(27, 31, 44, 0.42);
+  color: rgba(86, 96, 116, 0.5);
+  cursor: not-allowed;
+}
+
+.modal-card-wide {
+  max-width: 480px;
+}
+
+.modal-sub {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.scene-name-input {
+  width: 100%;
+  background: var(--tray);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.92rem;
+  padding: 10px 12px;
+  outline: none;
+  user-select: text;
+}
+
+.scene-name-input:focus {
+  border-color: var(--accent);
+}
+
+.scene-preview-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tray);
+  border: 1px solid rgba(27, 31, 44, 0.75);
+}
+
+.scene-preview-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.scene-preview-text {
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.scene-feedback {
+  margin-top: 10px;
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+
+.scene-feedback.error {
+  color: #f87171;
+}
+
+.modal-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-modal-confirm {
+  height: 38px;
+  padding: 0 18px;
+  flex: 0 0 auto;
+}
+
+.btn-modal-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.scene-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.scene-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 13px;
+  border-radius: 13px;
+  background: var(--tray);
+  border: 1px solid rgba(27, 31, 44, 0.8);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.scene-item:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: var(--card-elevated);
+}
+
+.scene-item.active {
+  border-color: var(--scene-accent, var(--accent));
+  background: rgba(56, 189, 248, 0.10);
+}
+
+.scene-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.scene-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.scene-item-name {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-item-summary {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.btn-scene-delete {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+.btn-scene-delete:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+}
+
 [hidden] {
   display: none !important;
 }

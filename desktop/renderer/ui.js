@@ -5,6 +5,15 @@ import {
   RAIN_TYPES,
   cricketSpeedLabel
 } from './audio-engine.js';
+import {
+  MAX_CUSTOM_SCENES,
+  normalizeSceneName,
+  sanitizeCustomScenes,
+  saveCustomScene,
+  deleteCustomScene,
+  applyCustomSceneToState,
+  formatSceneSummary
+} from './custom-scenes.js';
 
 const NATURE_SOUNDS = [
   { id: 'babbling_brook', name: 'Babbling Brook', icon: '💧', accent: '#2DD4BF', defaultVol: 0.82 },
@@ -54,6 +63,9 @@ const DEFAULT_STATE = {
     thunderEnabled: true,
     thunderIntensity: 0.50
   },
+  customScenes: [],
+  activeSceneId: null,
+  activeSceneName: null,
   minimizeToTray: false,
   sleepTimerRemainingSec: null
 };
@@ -134,6 +146,7 @@ function persistSoon() {
       airplaneChimesEnabled: state.airplaneChimesEnabled,
       brookConfig: state.brookConfig,
       rainmakerConfig: state.rainmakerConfig,
+      customScenes: state.customScenes,
       minimizeToTray: state.minimizeToTray
     });
   }, 220);
@@ -549,7 +562,176 @@ function renderCategoryPanel(containerId, title, idleSubtitle, icon, defaultAcce
   `;
 }
 
+function soundNameById(id) {
+  return ALL_SOUNDS.find((s) => s.id === id)?.name || id;
+}
+
+function renderCustomSceneBar() {
+  const count = state.customScenes.length;
+  const hasSaved = count > 0;
+  const hasActiveMix = Object.keys(state.activeMix).length > 0;
+  const accent = getHeroAccent();
+
+  const bar = document.getElementById('custom-scene-bar');
+  const pill = document.getElementById('active-scene-pill');
+  const countLabel = document.getElementById('scene-count-label');
+  const saveBtn = document.getElementById('btn-save-scene');
+  const loadBtn = document.getElementById('btn-load-scene');
+
+  countLabel.textContent = `${count} / ${MAX_CUSTOM_SCENES}`;
+  countLabel.style.color = hasSaved ? 'var(--text-secondary)' : 'var(--text-dim)';
+
+  if (state.activeSceneName) {
+    pill.textContent = state.activeSceneName;
+    pill.hidden = false;
+    pill.style.color = accent;
+    pill.style.background = hexToRgba(accent, 0.14);
+    pill.style.borderColor = hexToRgba(accent, 0.42);
+    bar.style.borderColor = hexToRgba(accent, 0.36);
+  } else {
+    pill.hidden = true;
+    bar.style.borderColor = 'rgba(27, 31, 44, 0.72)';
+  }
+
+  saveBtn.disabled = !hasActiveMix;
+  if (hasActiveMix) {
+    saveBtn.style.background = hexToRgba(accent, 0.14);
+    saveBtn.style.borderColor = hexToRgba(accent, 0.44);
+  } else {
+    saveBtn.style.background = '';
+    saveBtn.style.borderColor = '';
+  }
+
+  // Grayed out & disabled until the first scene is named and saved
+  loadBtn.disabled = !hasSaved;
+}
+
+function updateSaveSceneModal() {
+  const input = document.getElementById('input-scene-name');
+  const slotCount = document.getElementById('save-scene-slot-count');
+  const preview = document.getElementById('save-scene-preview');
+  const feedback = document.getElementById('save-scene-feedback');
+  const confirmBtn = document.getElementById('btn-confirm-save-scene');
+
+  const count = state.customScenes.length;
+  slotCount.textContent = `${count} / ${MAX_CUSTOM_SCENES}`;
+  preview.textContent = formatSceneSummary(
+    { activeMix: state.activeMix, masterVolume: state.masterVolume },
+    soundNameById
+  );
+
+  const cleanName = normalizeSceneName(input.value);
+  const matching = state.customScenes.find(
+    (s) => s.name.toLowerCase() === cleanName.toLowerCase()
+  );
+  const atLimitForNew = !matching && count >= MAX_CUSTOM_SCENES;
+  const hasMix = Object.keys(state.activeMix).length > 0;
+
+  confirmBtn.textContent = matching ? 'Update Scene' : 'Save Scene';
+  confirmBtn.disabled = !cleanName || !hasMix || atLimitForNew;
+
+  if (!hasMix) {
+    feedback.textContent = 'Select at least one sound before saving.';
+    feedback.className = 'scene-feedback error';
+    feedback.hidden = false;
+  } else if (atLimitForNew) {
+    feedback.textContent = `Maximum of ${MAX_CUSTOM_SCENES} Custom Scenes reached. Overwrite an existing name or delete one in Load Scene.`;
+    feedback.className = 'scene-feedback error';
+    feedback.hidden = false;
+  } else if (matching) {
+    feedback.textContent = `Matches "${matching.name}" — saving will update its audio levels.`;
+    feedback.className = 'scene-feedback';
+    feedback.hidden = false;
+  } else {
+    feedback.hidden = true;
+  }
+}
+
+function openSaveSceneModal() {
+  const modal = document.getElementById('save-scene-modal');
+  const input = document.getElementById('input-scene-name');
+  input.value = state.activeSceneName || '';
+  updateSaveSceneModal();
+  modal.hidden = false;
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 10);
+}
+
+function commitSaveScene() {
+  const input = document.getElementById('input-scene-name');
+  const res = saveCustomScene(state.customScenes, input.value, state);
+  if (res.status !== 'saved') {
+    updateSaveSceneModal();
+    return;
+  }
+  state.customScenes = res.scenes;
+  state.activeSceneId = res.scene.id;
+  state.activeSceneName = res.scene.name;
+  document.getElementById('save-scene-modal').hidden = true;
+  persistSoon();
+  renderAll();
+}
+
+function renderSavedScenesList() {
+  const list = document.getElementById('saved-scenes-list');
+  const subtitle = document.getElementById('load-scene-subtitle');
+  subtitle.textContent = `${state.customScenes.length} of ${MAX_CUSTOM_SCENES} saved • Click any scene to restore all audio levels`;
+  list.innerHTML = '';
+
+  for (const scene of state.customScenes) {
+    const firstKey = Object.keys(scene.activeMix)[0];
+    const sceneAccent = firstKey === 'custom_noise'
+      ? CUSTOM_NOISE_SPECTRUM.colorHex(scene.customNoiseX, scene.customNoiseY)
+      : (ALL_SOUNDS.find((s) => s.id === firstKey)?.accent || '#38BDF8');
+
+    const row = document.createElement('div');
+    row.className = `scene-item${scene.id === state.activeSceneId ? ' active' : ''}`;
+    row.style.setProperty('--scene-accent', sceneAccent);
+    row.dataset.loadSceneId = scene.id;
+
+    const dot = document.createElement('span');
+    dot.className = 'scene-dot';
+    dot.style.background = sceneAccent;
+
+    const info = document.createElement('div');
+    info.className = 'scene-item-info';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'scene-item-name';
+    nameEl.textContent = scene.name;
+
+    const summaryEl = document.createElement('div');
+    summaryEl.className = 'scene-item-summary';
+    summaryEl.textContent = formatSceneSummary(scene, soundNameById);
+
+    info.appendChild(nameEl);
+    info.appendChild(summaryEl);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-scene-delete';
+    delBtn.dataset.deleteSceneId = scene.id;
+    delBtn.title = `Delete ${scene.name}`;
+    delBtn.setAttribute('aria-label', `Delete ${scene.name}`);
+    delBtn.textContent = '✕';
+
+    row.appendChild(dot);
+    row.appendChild(info);
+    row.appendChild(delBtn);
+    list.appendChild(row);
+  }
+}
+
+function openLoadSceneModal() {
+  if (state.customScenes.length === 0) return;
+  renderSavedScenesList();
+  document.getElementById('load-scene-modal').hidden = false;
+}
+
 function renderAll() {
+  renderCustomSceneBar();
   renderDeckAndHeader();
   renderColorNoisePanel();
   renderCategoryPanel(
@@ -814,6 +996,72 @@ function bindEvents() {
     }
   });
 
+  // Custom Scene bar & modals
+  const saveSceneModal = document.getElementById('save-scene-modal');
+  const loadSceneModal = document.getElementById('load-scene-modal');
+  const sceneNameInput = document.getElementById('input-scene-name');
+
+  document.getElementById('btn-save-scene').addEventListener('click', openSaveSceneModal);
+  document.getElementById('btn-load-scene').addEventListener('click', openLoadSceneModal);
+  document.getElementById('btn-close-save-scene').addEventListener('click', () => {
+    saveSceneModal.hidden = true;
+  });
+  document.getElementById('btn-cancel-save-scene').addEventListener('click', () => {
+    saveSceneModal.hidden = true;
+  });
+  saveSceneModal.addEventListener('click', (e) => {
+    if (e.target === saveSceneModal) saveSceneModal.hidden = true;
+  });
+  sceneNameInput.addEventListener('input', updateSaveSceneModal);
+  sceneNameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitSaveScene();
+    } else if (e.key === 'Escape') {
+      saveSceneModal.hidden = true;
+    }
+  });
+  document.getElementById('btn-confirm-save-scene').addEventListener('click', commitSaveScene);
+
+  document.getElementById('btn-close-load-scene').addEventListener('click', () => {
+    loadSceneModal.hidden = true;
+  });
+  loadSceneModal.addEventListener('click', (e) => {
+    if (e.target === loadSceneModal) loadSceneModal.hidden = true;
+  });
+  document.getElementById('saved-scenes-list').addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-delete-scene-id]');
+    if (delBtn) {
+      e.stopPropagation();
+      const id = delBtn.dataset.deleteSceneId;
+      state.customScenes = deleteCustomScene(state.customScenes, id);
+      if (state.activeSceneId === id) {
+        state.activeSceneId = null;
+        state.activeSceneName = null;
+      }
+      persistSoon();
+      renderAll();
+      if (state.customScenes.length === 0) {
+        loadSceneModal.hidden = true;
+      } else {
+        renderSavedScenesList();
+      }
+      return;
+    }
+    const row = e.target.closest('[data-load-scene-id]');
+    if (row) {
+      const id = row.dataset.loadSceneId;
+      const scene = state.customScenes.find((s) => s.id === id);
+      if (scene) {
+        state = applyCustomSceneToState(scene, state);
+        state.isPlaying = true;
+        loadSceneModal.hidden = true;
+        syncAudioAndTray();
+        renderAll();
+      }
+    }
+  });
+
   // Header controls & modals
   document.getElementById('output-device-select').addEventListener('change', (e) => {
     engine.setOutputDevice(e.target.value).catch(() => {});
@@ -861,6 +1109,8 @@ function bindEvents() {
     } else if (e.key === 'Escape') {
       blackout.hidden = true;
       settingsModal.hidden = true;
+      saveSceneModal.hidden = true;
+      loadSceneModal.hidden = true;
     }
   });
 
@@ -897,7 +1147,8 @@ async function init() {
       ...saved,
       isPlaying: false,
       brookConfig: { ...state.brookConfig, ...(saved.brookConfig || {}) },
-      rainmakerConfig: { ...state.rainmakerConfig, ...(saved.rainmakerConfig || {}) }
+      rainmakerConfig: { ...state.rainmakerConfig, ...(saved.rainmakerConfig || {}) },
+      customScenes: sanitizeCustomScenes(saved.customScenes)
     };
     state.colorPadExpanded = state.activeMix.custom_noise != null;
   }

@@ -230,6 +230,21 @@ class MainActivity : ComponentActivity() {
                     },
                     onRequestBatteryOptimizationExemption = {
                         openAppBatteryDetails()
+                    },
+                    onSaveCustomScene = { name ->
+                        PlaybackStateStore.saveCustomScene(name)
+                    },
+                    onLoadCustomScene = { scene ->
+                        AmbientPlaybackService.sendAction(
+                            this,
+                            AmbientPlaybackService.ACTION_LOAD_SCENE,
+                            promoteForeground = !playbackState.isPlaying
+                        ) {
+                            putExtra(AmbientPlaybackService.EXTRA_SCENE_ID, scene.id)
+                        }
+                    },
+                    onDeleteCustomScene = { scene ->
+                        PlaybackStateStore.deleteCustomScene(scene.id)
                     }
                 )
             }

@@ -51,7 +51,10 @@ data class PlaybackUiState(
     val rmsLevel: Float = 0f,
     val sleepTimerRemainingSec: Long? = null,
     val lastVoiceFeedback: String? = null,
-    val playbackLog: List<String> = emptyList()
+    val playbackLog: List<String> = emptyList(),
+    val customScenes: List<CustomScene> = emptyList(),
+    val activeSceneId: String? = null,
+    val activeSceneName: String? = null
 ) {
     val activeSummary: String
         get() {
@@ -89,6 +92,7 @@ object PlaybackStateStore {
     private const val KEY_SHOULD_PLAY = "should_be_playing"
     private const val KEY_LAST_EVENT = "last_playback_event"
     private const val KEY_LOG = "playback_event_log"
+    private const val KEY_CUSTOM_SCENES = "custom_scenes_json"
 
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
@@ -123,6 +127,8 @@ object PlaybackStateStore {
             ?.filter { it.isNotBlank() }
             ?: emptyList()
 
+        val savedScenes = CustomSceneManager.decodeList(sp.getString(KEY_CUSTOM_SCENES, null))
+
         _state.update {
             it.copy(
                 activeMix = parsedMix,
@@ -151,9 +157,64 @@ object PlaybackStateStore {
                 pauseOnBluetoothDisconnect = sp.getBoolean(KEY_PAUSE_BT, true),
                 pauseDuringCalls = sp.getBoolean(KEY_PAUSE_CALLS, true),
                 lastVoiceFeedback = sp.getString(KEY_LAST_EVENT, null),
-                playbackLog = savedLog
+                playbackLog = savedLog,
+                customScenes = savedScenes
             )
         }
+    }
+
+    fun saveCustomScene(name: String): SaveSceneResult {
+        val current = _state.value
+        val result = CustomSceneManager.saveScene(
+            existing = current.customScenes,
+            rawName = name,
+            state = current
+        )
+        if (result is SaveSceneResult.Saved) {
+            _state.update {
+                it.copy(
+                    customScenes = result.scenes,
+                    activeSceneId = result.scene.id,
+                    activeSceneName = result.scene.name
+                )
+            }
+            persistCustomScenes(result.scenes)
+            appendLog(
+                if (result.overwritten) {
+                    "Updated Custom Scene: ${result.scene.name}"
+                } else {
+                    "Saved Custom Scene: ${result.scene.name}"
+                }
+            )
+        }
+        return result
+    }
+
+    fun deleteCustomScene(sceneId: String) {
+        val removed = _state.value.customScenes.firstOrNull { it.id == sceneId }
+        val updated = CustomSceneManager.deleteScene(_state.value.customScenes, sceneId)
+        _state.update {
+            it.copy(
+                customScenes = updated,
+                activeSceneId = if (it.activeSceneId == sceneId) null else it.activeSceneId,
+                activeSceneName = if (it.activeSceneId == sceneId) null else it.activeSceneName
+            )
+        }
+        persistCustomScenes(updated)
+        if (removed != null) {
+            appendLog("Deleted Custom Scene: ${removed.name}")
+        }
+    }
+
+    fun applyCustomScene(sceneId: String): CustomScene? {
+        val scene = _state.value.customScenes.firstOrNull { it.id == sceneId } ?: return null
+        _state.update { CustomSceneManager.applySceneToState(scene, it) }
+        persistSnapshot(_state.value)
+        return scene
+    }
+
+    private fun persistCustomScenes(scenes: List<CustomScene>) {
+        prefs?.edit()?.putString(KEY_CUSTOM_SCENES, CustomSceneManager.encodeList(scenes))?.apply()
     }
 
     fun setShouldBePlaying(shouldPlay: Boolean) {

@@ -47,6 +47,25 @@
     <!-- Adaptive 1 / 2 / 3 column workspace with independent vertical scroll per column -->
     <main class="workspace" id="workspace">
       <section class="col col-controls" id="col-controls" aria-label="Playback Controls and Color Noise">
+        <!-- Custom Scene save / load bar right above main controls -->
+        <div class="panel scene-bar" id="custom-scene-bar">
+          <div class="scene-bar-head">
+            <div class="scene-bar-title-group">
+              <span class="scene-bar-label">CUSTOM SCENE</span>
+              <span class="scene-active-pill" id="active-scene-pill" hidden></span>
+            </div>
+            <span class="scene-count" id="scene-count-label">0 / 50</span>
+          </div>
+          <div class="scene-bar-actions">
+            <button type="button" class="btn-scene btn-scene-save" id="btn-save-scene">
+              Save Scene
+            </button>
+            <button type="button" class="btn-scene btn-scene-load" id="btn-load-scene" disabled>
+              Load Scene
+            </button>
+          </div>
+        </div>
+
         <div class="panel deck-panel" id="playback-deck">
           <div class="deck-header">
             <div class="deck-meta">
@@ -148,6 +167,43 @@
     </main>
   </div>
 
+  <!-- Save Custom Scene Modal -->
+  <div class="modal-backdrop" id="save-scene-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="save-scene-title">
+      <div class="modal-header">
+        <h2 id="save-scene-title">Save Custom Scene</h2>
+        <button type="button" class="icon-btn" id="btn-close-save-scene" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-section">
+        <label class="modal-label" for="input-scene-name">Scene Name (<span id="save-scene-slot-count">0 / 50</span>)</label>
+        <input type="text" id="input-scene-name" class="scene-name-input" maxlength="48" placeholder="e.g. Cozy Cabin Rain" autocomplete="off" />
+      </div>
+      <div class="scene-preview-box">
+        <div class="scene-preview-kicker">SAVED AUDIO LEVELS</div>
+        <div class="scene-preview-text" id="save-scene-preview"></div>
+      </div>
+      <div class="scene-feedback" id="save-scene-feedback" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-tonal" id="btn-cancel-save-scene">Cancel</button>
+        <button type="button" class="btn-primary-play btn-modal-confirm" id="btn-confirm-save-scene" disabled>Save Scene</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Custom Scene Modal -->
+  <div class="modal-backdrop" id="load-scene-modal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="load-scene-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="load-scene-title">Load Custom Scene</h2>
+          <div class="modal-sub" id="load-scene-subtitle">0 of 50 saved • Click any scene to restore all audio levels</div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-load-scene" aria-label="Close">✕</button>
+      </div>
+      <div class="scene-list" id="saved-scenes-list"></div>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settings-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -184,7 +240,7 @@
         <p><kbd>Space</kbd> Start / Stop &nbsp;&bull;&nbsp; <kbd>M</kbd> Mute &nbsp;&bull;&nbsp; <kbd>D</kbd> OLED Dark Screen &nbsp;&bull;&nbsp; <kbd>Esc</kbd> Close Overlay</p>
       </div>
 
-      <div class="modal-footer-meta" id="app-version-meta">AmbientFlow Desktop v2.3.0</div>
+      <div class="modal-footer-meta" id="app-version-meta">AmbientFlow Desktop v2.4.0</div>
     </div>
   </div>
 

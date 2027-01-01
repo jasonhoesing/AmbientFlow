@@ -8,7 +8,7 @@ Everything below is ready to copy and paste directly into [Google Play Console](
 
 - **App Name:** `AmbientFlow`
 - **Package / Application ID:** `io.github.jasonhoesing.ambientflow`
-- **Version:** `2.3.2` (`versionCode: 19`)
+- **Version:** `2.4.0` (`versionCode: 20`)
 - **Min / Target SDK:** `minSdk 29` (Android 10) / `targetSdk 36` (Android 16 — meets Google Play's Aug 31, 2026 requirement)
 - **Category:** `Health & Fitness` (or `Music & Audio`)
 - **Privacy Policy URL:** `https://jasonhoesing.github.io/AmbientFlow/privacy-policy.html`
@@ -32,8 +32,9 @@ AmbientFlow is a distraction-free ambient soundscape and sleep mixer designed fo
 Designed with a pure #000000 OLED dark interface that adapts cleanly across phones, foldables, and tablets, AmbientFlow combines seamlessly looped CC0 field recordings with a real-time 2D Color Noise spectrum synthesizer so you can craft the exact atmosphere you need for sleep, focus, or travel.
 
 SOUNDSCAPES & LAYERED MIXER
-Mix any combination of sounds with independent per-layer volume sliders:
+Mix any combination of sounds with independent per-layer volume sliders, and save up to 50 Custom Scenes preserving all assigned audio levels:
 
+• Custom Scenes — Name, save, and instantly load up to 50 custom sound combinations with all layer volumes and settings preserved.
 • Color Noise — Collapsible 2D spectrum pad that smoothly morphs across Brown, Pink, Green, White, Blue, and Violet noise with vertical tonal focus and one-tap color presets.
 • Nature Ambiance
   - Babbling Brook: Continuous woodland stream with toggleable occasional soft bird chirps.
@@ -59,9 +60,9 @@ BUILT FOR OVERNIGHT SLEEP & EVERYDAY FOCUS
 
 ### Release Notes (What's New)
 ```text
-Initial Google Play release of AmbientFlow (v2.3.2):
+AmbientFlow v2.4.0:
+• New Custom Scene feature: save and load up to 50 named sound combinations with all assigned audio levels preserved
 • Seamless CC0 nature & travel soundscapes plus 2D Color Noise synthesizer
-• Layer multiple sounds with independent per-sound and background volume controls
 • Screen-off overnight playback with phone-only notification controls and Bluetooth routing indicator
 • Responsive single-column (phone) and dual-column (tablet & foldable) layout
 ```
@@ -115,7 +116,7 @@ Initial Google Play release of AmbientFlow (v2.3.2):
 2. **Finish "Set up your app"** (Dashboard tasks): Paste the Privacy Policy URL, complete Data Safety, Ads, App Access, Content Rating, Target Audience, News/Government/Financial/Health declarations, Store Settings, and Main Store Listing (upload `play-icon-512.png`, `feature-graphic-1024x500.png`, and your phone screenshots).
 3. **Upload Bundle**: Go to **Test and release → Testing → Closed testing → Manage track → Create new release**.
    - Keep **Google Play App Signing** enabled (default — Play automatically registers your upload certificate from `AmbientFlow-release.aab`).
-   - Upload `AmbientFlow-release.aab` (`v2.3.2`, `versionCode 19`, ~9.1 MB).
+   - Upload `AmbientFlow-release.aab` (`v2.4.0`, `versionCode 20`, includes native debug symbols).
    - Complete the **Foreground Service Permissions** (`mediaPlayback`) prompt that appears once the bundle is parsed (paste the short unlisted YouTube demo video link showing Start → Home/Lock → Notification Stop).
 4. **Closed Testing (Personal Developer Account Requirement)**:
    - Under the **Testers** tab, add a list of at least **12 testers** (email addresses) and share the opt-in URL with them.

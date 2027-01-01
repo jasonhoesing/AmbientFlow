@@ -293,6 +293,10 @@ class AmbientPlaybackService : Service() {
                 val minutes = intent.getIntExtra(EXTRA_MINUTES, -1)
                 setSleepTimer(if (minutes > 0) minutes else null)
             }
+            ACTION_LOAD_SCENE -> {
+                val sceneId = intent.getStringExtra(EXTRA_SCENE_ID).orEmpty()
+                if (sceneId.isNotBlank()) loadCustomScene(sceneId)
+            }
             else -> {
                 // System restarted START_STICKY service overnight (intent == null):
                 // seamlessly resume audio if playback was active before the OS restart.
@@ -771,6 +775,17 @@ class AmbientPlaybackService : Service() {
         )
     }
 
+    private fun loadCustomScene(sceneId: String) {
+        val scene = PlaybackStateStore.applyCustomScene(sceneId) ?: return
+        syncEngineFromStore()
+        if (!PlaybackStateStore.state.value.isPlaying) {
+            startPlayback(reason = "Loaded Custom Scene: ${scene.name}")
+        } else {
+            PlaybackStateStore.appendLog("Loaded Custom Scene: ${scene.name}")
+            postNotificationSafe(buildNotification(isPlaying = true))
+        }
+    }
+
     private fun handleVoiceQuery(rawQuery: String) {
         when (val cmd = VoiceCommandParser.parse(rawQuery)) {
             is VoiceCommand.PlaySolo -> {
@@ -1029,8 +1044,10 @@ class AmbientPlaybackService : Service() {
         const val ACTION_NEXT = "com.ambientflow.app.action.NEXT"
         const val ACTION_PREV = "com.ambientflow.app.action.PREV"
         const val ACTION_SET_SLEEP_TIMER = "com.ambientflow.app.action.SET_SLEEP_TIMER"
+        const val ACTION_LOAD_SCENE = "com.ambientflow.app.action.LOAD_SCENE"
 
         const val EXTRA_SOUND_ID = "extra_sound_id"
+        const val EXTRA_SCENE_ID = "extra_scene_id"
         const val EXTRA_VOLUME = "extra_volume"
         const val EXTRA_SPEED = "extra_speed"
         const val EXTRA_CRICKET_MIX = "extra_cricket_mix"

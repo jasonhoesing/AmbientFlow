@@ -36,6 +36,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -44,9 +46,12 @@ import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothConnected
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Commute
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsBoat
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Flight
@@ -87,6 +92,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -111,6 +118,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -122,9 +130,12 @@ import com.ambientflow.app.audio.CustomNoiseSpectrum
 import com.ambientflow.app.audio.RainType
 import com.ambientflow.app.service.AudioOutputInfo
 import com.ambientflow.app.service.BrookConfig
+import com.ambientflow.app.service.CustomScene
+import com.ambientflow.app.service.CustomSceneManager
 import com.ambientflow.app.service.PlaybackStateStore
 import com.ambientflow.app.service.PlaybackUiState
 import com.ambientflow.app.service.RainmakerConfig
+import com.ambientflow.app.service.SaveSceneResult
 import com.ambientflow.app.ui.theme.ArcticCyan
 import com.ambientflow.app.ui.theme.BluetoothDeepBlue
 import com.ambientflow.app.ui.theme.BluetoothGlowBlue
@@ -220,10 +231,15 @@ fun AmbientScreen(
     onQuickVoiceCommand: (String) -> Unit,
     onSetSleepTimer: (Int?) -> Unit,
     onOpenBluetoothSettings: () -> Unit,
-    onRequestBatteryOptimizationExemption: () -> Unit
+    onRequestBatteryOptimizationExemption: () -> Unit,
+    onSaveCustomScene: (String) -> SaveSceneResult,
+    onLoadCustomScene: (CustomScene) -> Unit,
+    onDeleteCustomScene: (CustomScene) -> Unit
 ) {
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showLogDialog by remember { mutableStateOf(false) }
+    var showSaveSceneDialog by remember { mutableStateOf(false) }
+    var showLoadSceneSheet by remember { mutableStateOf(false) }
     var blackoutMode by remember { mutableStateOf(false) }
     var batteryBannerDismissed by remember { mutableStateOf(false) }
     var previousNonZeroVolume by remember { mutableStateOf(0.72f) }
@@ -299,7 +315,7 @@ fun AmbientScreen(
                             .padding(horizontal = metrics.horizontalPadding),
                         horizontalArrangement = Arrangement.spacedBy(metrics.sectionGap + 4.dp)
                     ) {
-                        // Left column: Playback deck, volume, voice & collapsible Color Noise pad
+                        // Left column: Custom Scene bar, Playback deck, volume, voice & collapsible Color Noise pad
                         LazyColumn(
                             state = leftColumnListState,
                             modifier = Modifier
@@ -316,6 +332,18 @@ fun AmbientScreen(
                                         onDismiss = { batteryBannerDismissed = true }
                                     )
                                 }
+                            }
+
+                            item(key = "custom_scene_bar") {
+                                CustomSceneActionBar(
+                                    savedCount = playbackState.customScenes.size,
+                                    activeSceneName = playbackState.activeSceneName,
+                                    canSave = playbackState.activeMix.isNotEmpty(),
+                                    accent = heroAccent,
+                                    metrics = metrics,
+                                    onSaveClick = { showSaveSceneDialog = true },
+                                    onLoadClick = { showLoadSceneSheet = true }
+                                )
                             }
 
                             item(key = "playback_deck") {
@@ -440,6 +468,19 @@ fun AmbientScreen(
                             }
                         }
 
+                        // Custom Scene save/load bar right above the main controls
+                        item(key = "custom_scene_bar") {
+                            CustomSceneActionBar(
+                                savedCount = playbackState.customScenes.size,
+                                activeSceneName = playbackState.activeSceneName,
+                                canSave = playbackState.activeMix.isNotEmpty(),
+                                accent = heroAccent,
+                                metrics = metrics,
+                                onSaveClick = { showSaveSceneDialog = true },
+                                onLoadClick = { showLoadSceneSheet = true }
+                            )
+                        }
+
                         // Unified Playback, Voice & Background Volume Control Deck
                         item(key = "playback_deck") {
                             PlaybackControlDeck(
@@ -525,6 +566,47 @@ fun AmbientScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (showSaveSceneDialog) {
+            SaveCustomSceneDialog(
+                playbackState = playbackState,
+                accent = heroAccent,
+                onSave = { name ->
+                    val res = onSaveCustomScene(name)
+                    if (res is SaveSceneResult.Saved) {
+                        showSaveSceneDialog = false
+                    }
+                    res
+                },
+                onDismiss = { showSaveSceneDialog = false }
+            )
+        }
+
+        if (showLoadSceneSheet) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { showLoadSceneSheet = false },
+                sheetState = sheetState,
+                containerColor = CardSurface
+            ) {
+                LoadCustomSceneSheet(
+                    scenes = playbackState.customScenes,
+                    activeSceneId = playbackState.activeSceneId,
+                    accent = heroAccent,
+                    onSelectScene = { scene ->
+                        onLoadCustomScene(scene)
+                        showLoadSceneSheet = false
+                    },
+                    onDeleteScene = { scene ->
+                        onDeleteCustomScene(scene)
+                        if (playbackState.customScenes.size <= 1) {
+                            showLoadSceneSheet = false
+                        }
+                    },
+                    onClose = { showLoadSceneSheet = false }
+                )
             }
         }
 
@@ -808,6 +890,158 @@ private fun BatteryReliabilityBanner(
                     tint = TextSecondary,
                     modifier = Modifier.size(15.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomSceneActionBar(
+    savedCount: Int,
+    activeSceneName: String?,
+    canSave: Boolean,
+    accent: Color,
+    metrics: ResponsiveUiMetrics,
+    onSaveClick: () -> Unit,
+    onLoadClick: () -> Unit
+) {
+    val hasSavedScenes = savedCount > 0
+    val buttonHeight = if (metrics.isCompact) 38.dp else 40.dp
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = CardSurface,
+        border = BorderStroke(
+            width = 0.8.dp,
+            color = if (activeSceneName != null) accent.copy(alpha = 0.42f) else SubtleBorder.copy(alpha = 0.72f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = metrics.cardPadding, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Text(
+                        text = "CUSTOM SCENE",
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.1.sp,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (!activeSceneName.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = accent.copy(alpha = 0.14f),
+                            border = BorderStroke(0.7.dp, accent.copy(alpha = 0.45f))
+                        ) {
+                            Text(
+                                text = activeSceneName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "$savedCount / ${CustomSceneManager.MAX_SCENES}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (hasSavedScenes) TextSecondary else TextDimmed,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = onSaveClick,
+                    enabled = canSave,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = accent.copy(alpha = 0.16f),
+                        contentColor = TextPrimary,
+                        disabledContainerColor = Color(0xFF0A0C12),
+                        disabledContentColor = TextDimmed.copy(alpha = 0.45f)
+                    ),
+                    border = BorderStroke(
+                        0.8.dp,
+                        if (canSave) accent.copy(alpha = 0.48f) else SubtleBorder.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(buttonHeight)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BookmarkAdd,
+                        contentDescription = null,
+                        tint = if (canSave) accent else TextDimmed.copy(alpha = 0.45f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Save Scene",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onLoadClick,
+                    enabled = hasSavedScenes,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = CardSurfaceElevated,
+                        contentColor = TextPrimary,
+                        disabledContainerColor = Color(0xFF0A0C12),
+                        disabledContentColor = TextDimmed.copy(alpha = 0.45f)
+                    ),
+                    border = BorderStroke(
+                        0.8.dp,
+                        if (hasSavedScenes) SubtleBorder else SubtleBorder.copy(alpha = 0.32f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(buttonHeight)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bookmarks,
+                        contentDescription = null,
+                        tint = if (hasSavedScenes) TextPrimary else TextDimmed.copy(alpha = 0.45f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Load Scene",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }
@@ -2473,6 +2707,302 @@ private fun SettingsAndReliabilitySheet(
 }
 
 @Composable
+private fun SaveCustomSceneDialog(
+    playbackState: PlaybackUiState,
+    accent: Color,
+    onSave: (String) -> SaveSceneResult,
+    onDismiss: () -> Unit
+) {
+    var sceneName by remember { mutableStateOf(playbackState.activeSceneName.orEmpty()) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val cleanName = CustomSceneManager.normalizeName(sceneName)
+    val matchingExisting = playbackState.customScenes.firstOrNull {
+        it.name.equals(cleanName, ignoreCase = true)
+    }
+    val atLimitForNew = matchingExisting == null &&
+        playbackState.customScenes.size >= CustomSceneManager.MAX_SCENES
+    val canSubmit = cleanName.isNotBlank() && playbackState.activeMix.isNotEmpty() && !atLimitForNew
+
+    val currentLevelsSummary = remember(playbackState.activeMix, playbackState.masterVolume) {
+        if (playbackState.activeMix.isEmpty()) {
+            "Select at least one sound before saving."
+        } else {
+            val layers = playbackState.activeMix.entries.joinToString(" + ") { (sound, vol) ->
+                "${sound.displayName} ${(vol * 100f).roundToInt()}%"
+            }
+            "$layers • Background ${(playbackState.masterVolume * 100f).roundToInt()}%"
+        }
+    }
+
+    val submit: () -> Unit = {
+        when (val res = onSave(sceneName)) {
+            is SaveSceneResult.Saved -> Unit
+            SaveSceneResult.EmptyName -> errorMessage = "Enter a name for this Custom Scene."
+            SaveSceneResult.EmptyMix -> errorMessage = "Select at least one sound before saving."
+            is SaveSceneResult.LimitReached -> errorMessage =
+                "Maximum of ${res.maxCount} Custom Scenes reached. Overwrite an existing name or delete a scene first."
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CardSurface,
+        titleContentColor = TextPrimary,
+        textContentColor = TextSecondary,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Save Custom Scene",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "${playbackState.customScenes.size} / ${CustomSceneManager.MAX_SCENES}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = sceneName,
+                    onValueChange = {
+                        if (it.length <= CustomSceneManager.MAX_NAME_LENGTH) {
+                            sceneName = it
+                            errorMessage = null
+                        }
+                    },
+                    label = { Text("Scene name") },
+                    placeholder = { Text("e.g. Cozy Cabin Rain", color = TextDimmed) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accent,
+                        unfocusedBorderColor = SubtleBorder,
+                        focusedLabelColor = accent,
+                        unfocusedLabelColor = TextSecondary,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        cursorColor = accent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = InsetTraySurface,
+                    border = BorderStroke(0.7.dp, SubtleBorder.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = "SAVED AUDIO LEVELS",
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 0.8.sp,
+                            color = TextDimmed
+                        )
+                        Text(
+                            text = currentLevelsSummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                when {
+                    errorMessage != null -> Text(
+                        text = errorMessage!!,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PhoneAudioRed
+                    )
+                    atLimitForNew -> Text(
+                        text = "Maximum of ${CustomSceneManager.MAX_SCENES} Custom Scenes reached. Enter an existing scene name to overwrite it, or delete one in Load Scene.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PhoneAudioRed
+                    )
+                    matchingExisting != null -> Text(
+                        text = "Matches \"${matchingExisting.name}\" — saving will update its audio levels.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextSecondary)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = submit,
+                enabled = canSubmit,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accent,
+                    contentColor = Color(0xFF04080F),
+                    disabledContainerColor = CardSurfaceElevated,
+                    disabledContentColor = TextDimmed
+                )
+            ) {
+                Text(
+                    text = if (matchingExisting != null) "Update Scene" else "Save Scene",
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun LoadCustomSceneSheet(
+    scenes: List<CustomScene>,
+    activeSceneId: String?,
+    accent: Color,
+    onSelectScene: (CustomScene) -> Unit,
+    onDeleteScene: (CustomScene) -> Unit,
+    onClose: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "Load Custom Scene",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "${scenes.size} of ${CustomSceneManager.MAX_SCENES} saved • Tap any scene to restore all audio levels",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Close",
+                    tint = TextSecondary
+                )
+            }
+        }
+
+        if (scenes.isEmpty()) {
+            Text(
+                text = "No Custom Scenes saved yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                modifier = Modifier.padding(vertical = 20.dp)
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)
+            ) {
+                items(items = scenes, key = { it.id }) { scene ->
+                    val isCurrent = scene.id == activeSceneId
+                    val sceneAccent = resolveSoundAccent(
+                        sound = scene.activeMix.keys.firstOrNull(),
+                        customX = scene.customNoiseX,
+                        customY = scene.customNoiseY,
+                        rainmakerConfig = scene.rainmakerConfig
+                    )
+                    Surface(
+                        onClick = { onSelectScene(scene) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isCurrent) sceneAccent.copy(alpha = 0.14f) else InsetTraySurface,
+                        border = BorderStroke(
+                            width = if (isCurrent) 1.1.dp else 0.75.dp,
+                            color = if (isCurrent) sceneAccent.copy(alpha = 0.65f) else SubtleBorder.copy(alpha = 0.75f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, top = 11.dp, bottom = 11.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(sceneAccent)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = scene.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (isCurrent) {
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "ACTIVE",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = sceneAccent,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = scene.summary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(onClick = { onDeleteScene(scene) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Delete ${scene.name}",
+                                    tint = TextDimmed,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TroubleshootingLogDialog(
     playbackLog: List<String>,
     isIgnoringBatteryOptimizations: Boolean,
@@ -2503,7 +3033,7 @@ private fun TroubleshootingLogDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(
                             onClick = {
-                                val header = "AmbientFlow v2.3.2 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
+                                val header = "AmbientFlow v2.4.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
                                 val body = playbackLog.reversed().joinToString("\n")
                                 clipboard.setText(AnnotatedString("$header\n$body"))
                                 copiedJustNow = true

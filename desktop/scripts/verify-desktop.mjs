@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CUSTOM_NOISE_SPECTRUM, CRICKET_MIXES, RAIN_TYPES, cricketSpeedLabel } from '../renderer/audio-engine.js';
+import {
+  MAX_CUSTOM_SCENES,
+  saveCustomScene,
+  deleteCustomScene,
+  applyCustomSceneToState,
+  sanitizeCustomScenes
+} from '../renderer/custom-scenes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const desktopDir = path.resolve(__dirname, '..');
@@ -48,4 +55,51 @@ assert.equal(cricketSpeedLabel(0.1), 'Slow Night');
 assert.equal(cricketSpeedLabel(0.5), 'Natural');
 assert.equal(cricketSpeedLabel(0.95), 'Warm Summer');
 
-console.log(`Desktop verification passed (${requiredAudio.length} CC0 samples, fonts, DSP & presets verified).`);
+// 5. Verify Custom Scene management (up to 50 scenes, audio-level preservation, overwrite & delete)
+assert.equal(MAX_CUSTOM_SCENES, 50);
+let scenes = [];
+const sampleState = {
+  masterVolume: 0.64,
+  previousNonZeroVolume: 0.64,
+  activeMix: { rainmaker: 0.85, campfire: 0.45 },
+  customNoiseX: 0.2,
+  customNoiseY: 0.9,
+  cricketMix: 'chorus',
+  cricketSpeed: 0.72,
+  airplaneChimesEnabled: true,
+  brookConfig: { brookEnabled: true, brookIntensity: 0.6, birdsEnabled: false, birdsIntensity: 0.3 },
+  rainmakerConfig: {
+    rainType: 'tin_roof',
+    rainEnabled: true,
+    rainIntensity: 0.7,
+    windEnabled: true,
+    windIntensity: 0.4,
+    thunderEnabled: true,
+    thunderIntensity: 0.55
+  }
+};
+
+for (let i = 1; i <= 50; i++) {
+  const res = saveCustomScene(scenes, `Scene ${i}`, { ...sampleState, masterVolume: Math.max(0.1, i / 50) }, i);
+  assert.equal(res.status, 'saved');
+  scenes = res.scenes;
+}
+assert.equal(scenes.length, 50);
+assert.equal(saveCustomScene(scenes, 'Scene 51', sampleState).status, 'limit_reached');
+
+const overwriteRes = saveCustomScene(scenes, 'scene 5', { ...sampleState, masterVolume: 0.91 }, 999);
+assert.equal(overwriteRes.status, 'saved');
+assert.equal(overwriteRes.overwritten, true);
+assert.equal(overwriteRes.scenes.length, 50);
+
+const sanitized = sanitizeCustomScenes(overwriteRes.scenes);
+assert.equal(sanitized.length, 50);
+const restored = applyCustomSceneToState(sanitized[0], { activeMix: {}, masterVolume: 0.5, previousNonZeroVolume: 0.5 });
+assert.deepEqual(restored.activeMix, sampleState.activeMix);
+assert.equal(restored.masterVolume, 0.91);
+assert.equal(restored.rainmakerConfig.rainType, 'tin_roof');
+
+const afterDelete = deleteCustomScene(sanitized, sanitized[0].id);
+assert.equal(afterDelete.length, 49);
+
+console.log(`Desktop verification passed (${requiredAudio.length} CC0 samples, fonts, DSP, presets & Custom Scenes verified).`);
