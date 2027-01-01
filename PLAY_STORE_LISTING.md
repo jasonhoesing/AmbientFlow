@@ -8,13 +8,13 @@ Everything below is ready to copy and paste directly into [Google Play Console](
 
 - **App Name:** `AmbientFlow`
 - **Package / Application ID:** `io.github.jasonhoesing.ambientflow`
-- **Version:** `2.2.0` (`versionCode: 16`)
+- **Version:** `2.3.2` (`versionCode: 19`)
 - **Min / Target SDK:** `minSdk 29` (Android 10) / `targetSdk 36` (Android 16 — meets Google Play's Aug 31, 2026 requirement)
 - **Category:** `Health & Fitness` (or `Music & Audio`)
 - **Privacy Policy URL:** `https://jasonhoesing.github.io/AmbientFlow/privacy-policy.html`
-- **Support / Website URL:** `https://jasonhoesing.github.io/AmbientFlow/`
+- **Support / Website URL:** `https://jasonhoesing.github.io/`
 - **Release Bundle:** Upload `AmbientFlow-release.aab` (from your private Google Drive `AmbientFlow` folder)
-- **Upload Keystore:** Backed up in your private Google Drive `AmbientFlow` folder (`ambientflow-upload.jks` + `keystore-credentials.txt`). Enroll in **Google Play App Signing** when creating the app in Play Console.
+- **Upload Keystore:** Backed up in your private Google Drive `AmbientFlow/Play-Signing-Key-KEEP-PRIVATE` folder (`ambientflow-upload.jks` + `keystore-credentials.txt`). Enroll in **Google Play App Signing** when creating the app in Play Console.
 
 ---
 
@@ -29,7 +29,7 @@ Seamless ambient soundscapes, 2D color noise & sleep mixer with voice control.
 ```text
 AmbientFlow is a distraction-free ambient soundscape and sleep mixer designed for uninterrupted overnight playback on Android.
 
-Designed with a pure #000000 OLED dark interface, AmbientFlow combines seamlessly looped CC0 field recordings with a real-time 2D Color Noise spectrum synthesizer so you can craft the exact atmosphere you need for sleep, focus, or travel.
+Designed with a pure #000000 OLED dark interface that adapts cleanly across phones, foldables, and tablets, AmbientFlow combines seamlessly looped CC0 field recordings with a real-time 2D Color Noise spectrum synthesizer so you can craft the exact atmosphere you need for sleep, focus, or travel.
 
 SOUNDSCAPES & LAYERED MIXER
 Mix any combination of sounds with independent per-layer volume sliders:
@@ -57,9 +57,18 @@ BUILT FOR OVERNIGHT SLEEP & EVERYDAY FOCUS
 • 100% Offline & Private: No account, no ads, no analytics, and no tracking.
 ```
 
+### Release Notes (What's New)
+```text
+Initial Google Play release of AmbientFlow (v2.3.2):
+• Seamless CC0 nature & travel soundscapes plus 2D Color Noise synthesizer
+• Layer multiple sounds with independent per-sound and background volume controls
+• Screen-off overnight playback with phone-only notification controls and Bluetooth routing indicator
+• Responsive single-column (phone) and dual-column (tablet & foldable) layout
+```
+
 ---
 
-## 3. Play Console Policy Declarations
+## 3. Play Console Policy Declarations ("App content")
 
 ### Data Safety Form
 - **Does your app collect or share any of the required user data types?** → **No**
@@ -69,24 +78,29 @@ BUILT FOR OVERNIGHT SLEEP & EVERYDAY FOCUS
 ### Foreground Service Permissions Declaration
 - **Permission:** `FOREGROUND_SERVICE_MEDIA_PLAYBACK`
 - **Use case:** User-initiated continuous ambient soundscape and sleep audio playback while the app is in the background or the device screen is locked.
-- **Demo video to record on your phone (~15–20 seconds):**
+- **Demo video to record on your phone (~15–20 seconds — upload as an unlisted YouTube video or direct link):**
   1. Open AmbientFlow and tap any sound (e.g., Rainmaker or Campfire) to start playback.
   2. Press Home / lock screen so the app runs in the background while audio continues.
   3. Pull down the notification shade showing the active AmbientFlow playback notification and tap **Stop** (and optionally swipe to dismiss).
 
-### App Access, Ads, Content Rating & Target Audience
+### Other App Content Declarations
 - **App Access:** All functionality is available without special access / no login required.
 - **Ads:** No, my app does not contain ads.
-- **Content Rating (IARC):** Everyone / PEGI 3 (no violence, no user-generated content, no purchases, no location sharing).
+- **Advertising ID:** No, my app does not use advertising ID.
+- **Content Rating (IARC):** Everyone / PEGI 3 (select **Utility, Productivity, Communication, or Other**; answer **No** to violence, sexuality, language, controlled substances, user interaction, personal info sharing, digital purchases).
 - **Target Audience:** Select `13–15`, `16–17`, and `18 and over` (avoids Families Policy extra review unless you specifically want to target children under 13).
+- **News apps:** No.
+- **Government apps:** No.
+- **Financial features:** My app doesn't provide any financial features.
+- **Health apps:** Select **Sleep management** (or **My app does not have any health features** if categorizing under `Music & Audio` — `Sleep management` is accurate and lightweight if you want to list under `Health & Fitness`).
 
 ---
 
-## 4. Store Graphics Included (`store-assets/`)
+## 4. Store Graphics Included (`store-assets/` & Google Drive `Play-Store-Assets/`)
 
-- `store-assets/play-icon-512.png` — Exact `512 × 512` PNG app icon
-- `store-assets/feature-graphic-1024x500.png` — Exact `1024 × 500` PNG feature graphic
-- **Screenshots (capture 4–6 directly on your phone):**
+- `play-icon-512.png` — Exact `512 × 512` PNG app icon
+- `feature-graphic-1024x500.png` — Exact `1024 × 500` PNG feature graphic
+- **Screenshots (capture 2–6 directly on your phone — Google Play requires at least 2 phone screenshots):**
   1. Main Playback Deck + collapsed Color Noise + Nature & Travel panels
   2. Expanded Color Noise 2D spectrum pad glowing with a selected noise color
   3. Nature Ambiance with Rainmaker (Tin Roof / Wind / Thunder sliders) or Crickets expanded
@@ -97,6 +111,14 @@ BUILT FOR OVERNIGHT SLEEP & EVERYDAY FOCUS
 
 ## 5. Launch Track Checklist
 
-1. Create the app in Google Play Console and finish the **Set up your app** checklist using the answers above.
-2. Upload `AmbientFlow-release.aab` to **Testing → Closed testing** (if using a personal Play Developer account created after Nov 2023, invite at least **12 testers** and keep them opted in continuously for **14 days** before clicking **Apply for production**).
-3. Organization developer accounts can upload `AmbientFlow-release.aab` directly to **Production**.
+1. **Create App** in [Google Play Console](https://play.google.com/console): Name `AmbientFlow`, Default language `English (United States)`, App or game `App`, Free or paid `Free`.
+2. **Finish "Set up your app"** (Dashboard tasks): Paste the Privacy Policy URL, complete Data Safety, Ads, App Access, Content Rating, Target Audience, News/Government/Financial/Health declarations, Store Settings, and Main Store Listing (upload `play-icon-512.png`, `feature-graphic-1024x500.png`, and your phone screenshots).
+3. **Upload Bundle**: Go to **Test and release → Testing → Closed testing → Manage track → Create new release**.
+   - Keep **Google Play App Signing** enabled (default — Play automatically registers your upload certificate from `AmbientFlow-release.aab`).
+   - Upload `AmbientFlow-release.aab` (`v2.3.2`, `versionCode 19`, ~9.1 MB).
+   - Complete the **Foreground Service Permissions** (`mediaPlayback`) prompt that appears once the bundle is parsed (paste the short unlisted YouTube demo video link showing Start → Home/Lock → Notification Stop).
+4. **Closed Testing (Personal Developer Account Requirement)**:
+   - Under the **Testers** tab, add a list of at least **12 testers** (email addresses) and share the opt-in URL with them.
+   - Wait for Play review approval of your Closed Test release, then have at least **12 testers stay opted in continuously for 14 days**.
+   - After 14 days, **Apply for production** unlocks on the Dashboard and you can promote `AmbientFlow` straight to **Production**!
+
