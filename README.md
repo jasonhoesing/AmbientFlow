@@ -85,7 +85,7 @@ cd desktop && npm install && npm test && npm start
 
 ## Audio Credits
 
-All bundled field recordings in `app/src/main/res/raw/` (shared with Desktop via `desktop/scripts/sync-assets.mjs`) are sourced from **CC0 1.0 Universal (Public Domain)** audio assets — including Freesound CC0 recordings `#802230` (Sadiquecat, open fireplace), `#452924` (kyles, small ferry boat engine), `#360631` (Pfannkuchn, boat hull water), `#860717` (artemditkovsky, car interior), `#197124` (avakas, train ride), `#587366` & `#322200` (cricket chirps), and additional CC0 nature, rain, thunder, brook, bird, ocean, and airplane cabin recordings — resampled and seamlessly loop-crossfaded for continuous 48 kHz stereo playback.
+All bundled field recordings in `app/src/main/res/raw/` (shared with Desktop via `desktop/scripts/sync-assets.mjs`) are sourced from **CC0 1.0 Universal (Public Domain)** audio assets — including Freesound CC0 recordings `#414482` (giddster, cozy fireplace), `#452924` (kyles, small ferry boat engine), `#360631` (Pfannkuchn, boat hull water), `#860717` (artemditkovsky, car interior), `#197124` (avakas, train ride), `#587366` & `#322200` (cricket chirps), and additional CC0 nature, rain, thunder, brook, bird, ocean, and airplane cabin recordings — resampled and seamlessly loop-crossfaded for continuous 48 kHz stereo playback.
 
 ---
 

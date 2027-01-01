@@ -2464,7 +2464,7 @@ private fun SettingsAndReliabilitySheet(
         }
 
         Text(
-            text = "AmbientFlow v2.3.1 • Phone-only controls • Android 14+",
+            text = "AmbientFlow v2.3.2 • Phone-only controls • Android 14+",
             style = MaterialTheme.typography.labelSmall,
             color = TextDimmed,
             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -2503,7 +2503,7 @@ private fun TroubleshootingLogDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(
                             onClick = {
-                                val header = "AmbientFlow v2.3.1 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
+                                val header = "AmbientFlow v2.3.2 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • BatteryUnrestricted=$isIgnoringBatteryOptimizations"
                                 val body = playbackLog.reversed().joinToString("\n")
                                 clipboard.setText(AnnotatedString("$header\n$body"))
                                 copiedJustNow = true

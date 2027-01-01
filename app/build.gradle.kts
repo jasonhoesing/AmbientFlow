@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.jasonhoesing.ambientflow"
         minSdk = 29
         targetSdk = 36
-        versionCode = 18
-        versionName = "2.3.1"
+        versionCode = 19
+        versionName = "2.3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
